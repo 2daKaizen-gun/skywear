@@ -133,25 +133,25 @@ graph TD
 - **문제**: 초기 Kotlin 2.2.10 + KSP 2.2.10-2.0.2 조합이 Room Compiler 및 툴체인과 맞지 않아 빌드 실패.
 - **해결**: Kotlin `2.0.21`과 이에 대응하는 KSP `2.0.21-1.0.28`로 툴체인 정렬. KSP 버전 앞자리는 항상 Kotlin 버전과 같아야 함.
 
-**2. Hilt — AndroidManifest `android:name` 누락**
+**2. Hilt: AndroidManifest `android:name` 누락**
 - **문제**: 앱 실행 시 `Hilt Activity must be attached to an @HiltAndroidApp Application` 크래시.
 - **해결**: `AndroidManifest.xml`의 `<application>` 태그에 `android:name=".SkyWearApplication"` 추가.
 
 **3. 화면 간 ViewModel 인스턴스 격리**
 - **문제**: SearchScreen에서 도시를 변경해도 DashboardScreen에 반영되지 않음.
-- **근본 원인**: 각 화면이 `hiltViewModel()`로 별도 인스턴스를 생성했기 때문.
+- **원인**: 각 화면이 `hiltViewModel()`로 별도 인스턴스를 생성했기 때문.
 - **해결**: `hiltViewModel()` 호출을 NavGraph 레벨로 끌어올리고 공유 인스턴스를 파라미터로 전달.
 
-**4. 여행 방향 — gapDegree 부호 반전 로직**
+**4. 여행 방향: gapDegree 부호 반전 로직**
 - **문제**: JP→KR 방향에서 목적지(한국)가 더 추운데 "한 겹 가볍게 입으세요"라고 잘못 출력.
-- **근본 원인**: `gapDegree`는 항상 `jpTemp - krTemp`로 계산되므로 JP→KR 방향에서 부호 반전 필요.
+- **원인**: `gapDegree`는 항상 `jpTemp - krTemp`로 계산되므로 JP→KR 방향에서 부호 반전 필요.
 - **해결**: `directedGap = if (isKrToJp) gapDegree else -gapDegree` 적용.
 
-**5. Compose i18n — `stringResource()` 컨텍스트 제약**
+**5. Compose i18n: `stringResource()` 컨텍스트 제약**
 - **문제**: 코디 추천·비교 메시지 문자열 생성이 Domain 레이어에 내장되어 현지화 불가.
 - **해결**: Domain 레이어에서 모든 문자열 생성 제거. UI 레이어에 `@Composable` 함수로 이동.
 
-**6. Room TypeConverter — Enum 영속성**
+**6. Room TypeConverter: Enum 영속성**
 - **문제**: Room DB가 `ChecklistCategory` enum을 저장하는 방법을 몰라 런타임 크래시 가능성.
 - **해결**: `@TypeConverter` 어노테이션으로 `String ↔ ChecklistCategory` 양방향 변환 클래스 생성.
 
@@ -167,7 +167,7 @@ graph TD
 - **문제**: 12시 단일 슬롯은 하루 온도 변동성이 커서 코디 조언에 오해를 줄 수 있음.
 - **해결**: `dailyRepresentativeWithTime()`으로 하루 전체 슬롯에서 `minOf`/`maxOf` 추출. `Triple`로 대표슬롯·시간·최저/최고 쌍 반환.
 
-**10. Room DB 스키마 진화**
+**10. Room DB 스키마 변경**
 - **문제**: `SubscribedCity`, `TravelJournal` 엔티티 추가 시 기존 데이터 손실 없는 마이그레이션 필요.
 - **해결**: `MIGRATION_2_3`에 명시적 `CREATE TABLE IF NOT EXISTS` SQL 구문으로 v1→v2→v3 증분 마이그레이션 구현.
 
@@ -189,7 +189,7 @@ graph TD
 
 **15. 화면 단위 ViewModel로 인한 API 중복 호출**
 - **문제**: 시즌 탭이 `hiltViewModel()`로 별도 `WeatherViewModel`을 만들어, 여행 방향 하나를 읽으려고 탭을 열 때마다 날씨·예보 API 4회를 다시 호출함.
-- **해결**: NavGraph 레벨의 공유 인스턴스를 전달 (#3과 같은 교훈).
+- **해결**: NavGraph 레벨의 공유 인스턴스를 전달 (#3과 같은 방법).
 
 **16. 체크리스트 기본 항목 영구 삭제**
 - **문제**: "완료 항목 삭제"가 기본 항목까지 지웠는데, 기본 항목은 `RoomDatabase.Callback.onCreate`에서만 생성돼 복구 불가.

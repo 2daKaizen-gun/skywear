@@ -132,85 +132,85 @@ graph TD
 ## Problems I ran into
 
 **1. KSP + Kotlin Version Compatibility**
-- **Challenge**: The initial Kotlin 2.2.10 + KSP 2.2.10-2.0.2 setup failed to build with the Room compiler and the rest of the toolchain.
-- **Resolution**: Aligned the toolchain to Kotlin `2.0.21` with the matching KSP `2.0.21-1.0.28` — the KSP version prefix must always equal the Kotlin version.
+- **Problem**: The initial Kotlin 2.2.10 + KSP 2.2.10-2.0.2 setup failed to build with the Room compiler and the rest of the toolchain.
+- **Fix**: Aligned the toolchain to Kotlin `2.0.21` with the matching KSP `2.0.21-1.0.28`. The KSP version prefix must always equal the Kotlin version.
 
-**2. Hilt — Missing `android:name` in AndroidManifest**
-- **Challenge**: App crashed on launch with `Hilt Activity must be attached to an @HiltAndroidApp Application`.
-- **Resolution**: Added `android:name=".SkyWearApplication"` to `<application>` tag in `AndroidManifest.xml`.
+**2. Hilt: Missing `android:name` in AndroidManifest**
+- **Problem**: App crashed on launch with `Hilt Activity must be attached to an @HiltAndroidApp Application`.
+- **Fix**: Added `android:name=".SkyWearApplication"` to `<application>` tag in `AndroidManifest.xml`.
 
 **3. ViewModel Instance Isolation Across Screens**
-- **Challenge**: City selection in SearchScreen was not reflected in DashboardScreen — each screen created its own ViewModel instance via `hiltViewModel()`.
-- **Resolution**: Elevated `hiltViewModel()` calls to NavGraph level and passed shared instances as parameters to each screen, ensuring a single source of truth.
+- **Problem**: City selection in SearchScreen was not reflected in DashboardScreen, because each screen created its own ViewModel instance via `hiltViewModel()`.
+- **Fix**: Elevated `hiltViewModel()` calls to NavGraph level and passed the shared instances to each screen as parameters, so every screen reads the same state.
 
-**4. Travel Direction — Inverted Gap Degree Logic**
-- **Challenge**: When direction was JP→KR and the destination (Korea) was colder, the app incorrectly advised "dress one layer lighter."
-- **Root Cause**: `gapDegree` is always calculated as `jpTemp - krTemp`. The sign needed to be flipped for JP→KR direction to correctly represent the destination temperature delta.
-- **Resolution**: Applied `directedGap = if (isKrToJp) gapDegree else -gapDegree` throughout comparison and advice logic.
+**4. Travel Direction: Inverted Gap Degree Logic**
+- **Problem**: When direction was JP→KR and the destination (Korea) was colder, the app incorrectly advised "dress one layer lighter."
+- **Cause**: `gapDegree` is always calculated as `jpTemp - krTemp`. The sign needed to be flipped for JP→KR direction to correctly represent the destination temperature delta.
+- **Fix**: Applied `directedGap = if (isKrToJp) gapDegree else -gapDegree` throughout comparison and advice logic.
 
-**5. Compose i18n — `stringResource()` Context Constraint**
-- **Challenge**: String generation for outfit recommendations and comparison messages was embedded in the Domain layer, making localization impossible since `stringResource()` requires a Composable context.
-- **Resolution**: Removed all string generation from Domain layer. Created dedicated `@Composable` functions in the UI layer that call `stringResource()` directly.
+**5. Compose i18n: `stringResource()` Context Constraint**
+- **Problem**: String generation for outfit recommendations and comparison messages was embedded in the Domain layer, making localization impossible since `stringResource()` requires a Composable context.
+- **Fix**: Removed all string generation from Domain layer. Created dedicated `@Composable` functions in the UI layer that call `stringResource()` directly.
 
-**6. Room TypeConverter — Enum Persistence**
-- **Challenge**: Room DB had no mechanism to store `ChecklistCategory` enum, risking a runtime crash on first checklist access.
-- **Resolution**: Created `ChecklistConverters` class with `@TypeConverter` annotations for bidirectional `String ↔ ChecklistCategory` conversion.
+**6. Room TypeConverter: Enum Persistence**
+- **Problem**: Room DB had no mechanism to store `ChecklistCategory` enum, risking a runtime crash on first checklist access.
+- **Fix**: Created `ChecklistConverters` class with `@TypeConverter` annotations for bidirectional `String ↔ ChecklistCategory` conversion.
 
 **7. Dynamic City Name Localization**
-- **Challenge**: OpenWeatherMap API always returns city names in English regardless of the `lang` parameter. Display names remained in English even when device language was set to Japanese.
-- **Resolution**: Built `localizedCityName(nameEn: String)` lookup function in `CitySearchData.kt` that maps English API city names to native equivalents using a predefined city list.
+- **Problem**: OpenWeatherMap API always returns city names in English regardless of the `lang` parameter. Display names remained in English even when device language was set to Japanese.
+- **Fix**: Built `localizedCityName(nameEn: String)` lookup function in `CitySearchData.kt` that maps English API city names to native equivalents using a predefined city list.
 
 **8. Forecast Date Filtering**
-- **Challenge**: Past dates remained visible in forecast date selector tabs after midnight.
-- **Resolution**: Added `.filter { it >= today }` with a renamed lambda parameter (`key`) to avoid shadowing the `dateKey()` extension function. "Today" is now computed in the city's time zone (see #17).
+- **Problem**: Past dates remained visible in forecast date selector tabs after midnight.
+- **Fix**: Added `.filter { it >= today }` with a renamed lambda parameter (`key`) to avoid shadowing the `dateKey()` extension function. "Today" is now computed in the city's time zone (see #17).
 
 **9. Daily Min/Max Temperature Reliability**
-- **Challenge**: A single 12:00 forecast slot showed high variability — a day might have a warm afternoon but a cold evening, making outfit advice misleading.
-- **Resolution**: Extracted `minOf` and `maxOf` across all available 3-hour slots per day using `dailyRepresentativeWithTime()`, returning a `Triple` of (representative slot, time, min/max pair).
+- **Problem**: A single 12:00 forecast slot was misleading: a day might have a warm afternoon but a cold evening, so the outfit advice could be wrong.
+- **Fix**: Extracted `minOf` and `maxOf` across all available 3-hour slots per day using `dailyRepresentativeWithTime()`, returning a `Triple` of (representative slot, time, min/max pair).
 
-**10. Room DB Schema Evolution**
-- **Challenge**: Adding `SubscribedCity` and `TravelJournal` entities required a safe migration path without data loss.
-- **Resolution**: Implemented `MIGRATION_2_3` with explicit `CREATE TABLE IF NOT EXISTS` SQL statements, maintaining clean incremental migration from v1 → v2 → v3.
+**10. Room DB Schema Changes**
+- **Problem**: Adding `SubscribedCity` and `TravelJournal` entities required a safe migration path without data loss.
+- **Fix**: Implemented `MIGRATION_2_3` with explicit `CREATE TABLE IF NOT EXISTS` SQL statements, so the database upgrades step by step from v1 → v2 → v3.
 
-**11. Responsive Layout — White Space on Larger Screens**
-- **Challenge**: Fixed padding (16dp) and `displayMedium` font caused excessive white space on larger phones.
-- **Resolution**: Reduced vertical padding to 8dp, switched temperature display to `displaySmall`, and tightened card spacing from 16dp to 10dp across all screens.
+**11. Responsive Layout: White Space on Larger Screens**
+- **Problem**: Fixed padding (16dp) and `displayMedium` font caused excessive white space on larger phones.
+- **Fix**: Reduced vertical padding to 8dp, switched temperature display to `displaySmall`, and tightened card spacing from 16dp to 10dp across all screens.
 
 **12. Silent Notifications on Android 13+**
-- **Challenge**: `POST_NOTIFICATIONS` was declared in the manifest but never requested, so both workers ran successfully while every notification was silently dropped (targetSdk 36).
-- **Resolution**: Request the runtime permission once on first launch, and attach a `PendingIntent` so tapping a notification opens the app.
+- **Problem**: `POST_NOTIFICATIONS` was declared in the manifest but never requested, so both workers ran successfully while every notification was silently dropped (targetSdk 36).
+- **Fix**: Request the runtime permission once on first launch, and attach a `PendingIntent` so tapping a notification opens the app.
 
 **13. OkHttp Interceptor Connection Leak**
-- **Challenge**: `NetworkInterceptor` threw a custom exception on non-200 responses without closing the response body, leaking connections.
-- **Resolution**: Return any 2xx as-is, `close()` the response before mapping the status code to a `NetworkException`, and map exceptions to localized string resources in the UI.
+- **Problem**: `NetworkInterceptor` threw a custom exception on non-200 responses without closing the response body, leaking connections.
+- **Fix**: Return any 2xx as-is, `close()` the response before mapping the status code to a `NetworkException`, and map exceptions to localized string resources in the UI.
 
 **14. `stateIn` Initial Value Trap**
-- **Challenge**: `SubscribeViewModel` refreshed weather in `init` by reading `subscribedCities.value`, which is always the empty initial value of `stateIn(WhileSubscribed)` — no weather loaded until the user tapped refresh.
-- **Resolution**: Read the source flow directly with `repository.getAllCities().first()`.
+- **Problem**: `SubscribeViewModel` refreshed weather in `init` by reading `subscribedCities.value`, which is always the empty initial value of `stateIn(WhileSubscribed)`, so no weather loaded until the user tapped refresh.
+- **Fix**: Read the source flow directly with `repository.getAllCities().first()`.
 
 **15. Duplicate API Calls from Screen-scoped ViewModels**
-- **Challenge**: The Season tab called `hiltViewModel()` for its own `WeatherViewModel`, re-running 4 weather/forecast requests every time the tab opened just to read the travel direction.
-- **Resolution**: Pass the NavGraph-level shared instance (same lesson as #3).
+- **Problem**: The Season tab called `hiltViewModel()` for its own `WeatherViewModel`, re-running 4 weather/forecast requests every time the tab opened just to read the travel direction.
+- **Fix**: Pass the NavGraph-level shared instance (same fix as #3).
 
 **16. Checklist Defaults Deleted Permanently**
-- **Challenge**: "Delete checked items" also removed seeded default items, which are only inserted in `RoomDatabase.Callback.onCreate` and could not be restored.
-- **Resolution**: Delete only custom items and uncheck defaults in a single `@Transaction`, behind a confirmation dialog.
+- **Problem**: "Delete checked items" also removed seeded default items, which are only inserted in `RoomDatabase.Callback.onCreate` and could not be restored.
+- **Fix**: Delete only custom items and uncheck defaults in a single `@Transaction`, behind a confirmation dialog.
 
 **17. Forecast Shifted by 9 Hours (UTC `dt_txt`)**
-- **Challenge**: The forecast API's `dt_txt` is UTC, but it was parsed as local time. In KR/JP (UTC+9) the "12:00" representative slot was really 21:00 and each day was split at 09:00 local.
-- **Resolution**: Derive date key, date label and time label from `dt` plus the city's `timezone` offset with `java.time`, and round daily min/max instead of truncating.
+- **Problem**: The forecast API's `dt_txt` is UTC, but it was parsed as local time. In KR/JP (UTC+9) the "12:00" representative slot was really 21:00 and each day was split at 09:00 local.
+- **Fix**: Derive date key, date label and time label from `dt` plus the city's `timezone` offset with `java.time`, and round daily min/max instead of truncating.
 
 **18. Stale Responses Overwriting New Ones**
-- **Challenge**: Each refresh or city change launched new coroutines without cancelling the old ones, so a slower earlier request could overwrite the dashboard with the previous city.
-- **Resolution**: Keep the in-flight `Job`s and cancel them before fetching again; reset the selected forecast date when it disappears from the new result.
+- **Problem**: Each refresh or city change launched new coroutines without cancelling the old ones, so a slower earlier request could overwrite the dashboard with the previous city.
+- **Fix**: Keep the in-flight `Job`s and cancel them before fetching again; reset the selected forecast date when it disappears from the new result.
 
 **19. `runCatching` Swallowing Cancellation**
-- **Challenge**: `runCatching` and `catch (e: Exception)` also caught `CancellationException`, turning cancelled requests into error states and stopped workers into retries.
-- **Resolution**: Wrap API calls with `apiResult`, which rethrows cancellation, and fetch KR/JP in parallel with `async` as the code comments intended.
+- **Problem**: `runCatching` and `catch (e: Exception)` also caught `CancellationException`, turning cancelled requests into error states and stopped workers into retries.
+- **Fix**: Wrap API calls with `apiResult`, which rethrows cancellation, and fetch KR/JP in parallel with `async` as the code comments intended.
 
 **20. Machine-specific `org.gradle.java.home`**
-- **Challenge**: `gradle.properties` pinned the JDK to a local Android Studio path, so the project could not build on another machine or CI.
-- **Resolution**: Remove it and rely on `gradle-daemon-jvm.properties` (JDK 21) and `jvmToolchain(21)`.
+- **Problem**: `gradle.properties` pinned the JDK to a local Android Studio path, so the project could not build on another machine or CI.
+- **Fix**: Remove it and rely on `gradle-daemon-jvm.properties` (JDK 21) and `jvmToolchain(21)`.
 
 
 ## Numbers
